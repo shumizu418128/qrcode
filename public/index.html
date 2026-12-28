@@ -8,20 +8,18 @@
 body{margin:0;background:white;color:black;font:16px system-ui,sans-serif}
 main{width:min(440px,90%);margin:clamp(40px,14vh,144px) auto}
 h1{font-size:24px;margin:0 0 24px}
-form{display:flex;gap:8px}
-input,button{font:inherit;border:1px solid black;border-radius:4px;padding:12px;background:white;color:black}
-input{flex:1;min-width:0}
-button{background:black;color:white;padding-inline:20px;cursor:pointer}
+input{width:100%;box-sizing:border-box;font:inherit;border:1px solid black;border-radius:4px;padding:12px;background:white;color:black}
+output{display:block;white-space:pre-wrap;text-align:center;overflow-wrap:anywhere;color:black;font-size:14px}
 canvas{display:block;margin:24px auto;width:min(100%,320px);image-rendering:pixelated}
 [hidden]{display:none}
 </style>
 <main>
 <h1>QRコード生成</h1>
-<form method="get">
-<input name="qr" aria-label="QRコードにする文字列" placeholder="文字列またはURLを入力" autocomplete="off" required>
-<button>生成</button>
-</form>
+
+<input name="qr" aria-label="QRコードにする文字列" placeholder="文字列またはURLを入力" autocomplete="off">
+
 <canvas hidden role="img" aria-label="生成したQRコード"></canvas>
+<output hidden dir="auto"></output>
 <p role="alert"></p>
 </main>
 <script>
@@ -44,12 +42,13 @@ The chosen QR Code version cannot contain this amount of data.
 Minimum version required to store current data is: `+i+`.
 `);let s=ve(t,e,o),u=W.getSymbolSize(t),c=new He(u);return Qe(c,t),je(c),$e(c,t),Ct(c,e,0),t>=7&&Ze(c,t),Xe(c,s),isNaN(r)&&(r=mt.getBestMask(c,Ct.bind(null,c,e))),mt.applyMask(r,c),Ct(c,e,r),{modules:c,version:t,errorCorrectionLevel:e,maskPattern:r,segments:o}}ge.create=function(t,e){if(typeof t>"u"||t==="")throw new Error("No input text");let r=wt.M,o,i;return typeof e<"u"&&(r=wt.from(e.errorCorrectionLevel,wt.M),o=v.from(e.version),i=mt.from(e.maskPattern),e.toSJISFunc&&W.setToSJISFunction(e.toSJISFunc)),tn(t,o,r,i)}});return en();})();
 
-const form = document.querySelector('form')
+const input = document.querySelector('input')
+const caption = document.querySelector('output')
 const canvas = document.querySelector('canvas')
 const error = document.querySelector('p')
 function render() {
   const value = new URLSearchParams(location.search).get('qr') ?? ''
-  form.elements.qr.value = value
+  caption.hidden = true
   canvas.hidden = true
   error.textContent = ''
   if (!value) return
@@ -64,20 +63,24 @@ function render() {
     data.forEach((bit, i) => {
       if (bit) ctx.fillRect((i % size + 4) * scale, (Math.floor(i / size) + 4) * scale, scale, scale)
     })
-    canvas.hidden = false
+    caption.textContent = value
+    caption.hidden = canvas.hidden = false
   } catch {
     error.textContent = '文字列が長すぎます。短くして再度お試しください。'
   }
 }
-form.onsubmit = event => {
-  event.preventDefault()
+input.oninput = () => {
   const url = new URL(location.pathname, location.href)
-  url.searchParams.set('qr', form.elements.qr.value)
-  if (url.href !== location.href) history.pushState(null, '', url)
+  if (input.value) url.searchParams.set('qr', input.value)
+  if (url.href !== location.href) history.replaceState(null, '', url)
   render()
 }
-window.addEventListener('popstate', render)
-render()
+function restore() {
+  input.value = new URLSearchParams(location.search).get('qr') ?? ''
+  render()
+}
+window.addEventListener('popstate', restore)
+restore()
 </script>
 </html>
 
